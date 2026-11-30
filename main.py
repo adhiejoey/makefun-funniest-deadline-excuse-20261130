@@ -11,6 +11,26 @@ import os
 import sys
 from pathlib import Path
 
+MAX_ENTRY_LENGTH = 120
+
+
+def validate_entry(text: str) -> str | None:
+    """Check text against the competition gate.
+
+    Returns an error message naming the failed rule, or None if the
+    entry passes every check.
+    """
+    if not text or not text.strip():
+        return "entry is empty or only whitespace"
+    if "\n" in text or "\r" in text:
+        return "entry must be a single line (found a line break)"
+    if len(text) > MAX_ENTRY_LENGTH:
+        return (
+            f"entry is {len(text)} characters, "
+            f"over the {MAX_ENTRY_LENGTH}-character limit"
+        )
+    return None
+
 
 def main() -> int:
     here = Path(__file__).resolve().parent
@@ -20,15 +40,9 @@ def main() -> int:
     except UnicodeDecodeError:
         print("error: entry.txt is not valid UTF-8", file=sys.stderr)
         return 1
-    if not text or not text.strip():
-        print("error: entry is empty or only whitespace", file=sys.stderr)
-        return 1
-    if "\n" in text or "\r" in text:
-        print("error: entry must be a single line", file=sys.stderr)
-        return 1
-    if len(text) > 120:
-        print(f"error: entry is {len(text)} characters, over the 120 limit",
-              file=sys.stderr)
+    error = validate_entry(text)
+    if error is not None:
+        print(f"error: {error}", file=sys.stderr)
         return 1
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
